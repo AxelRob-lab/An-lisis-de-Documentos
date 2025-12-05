@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carga de Archivos</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/jspdf@latest/dist/jspdf.umd.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="upload-section">
+            <h1 class="title">Carga de Archivos</h1>
+            <p class="subtitle">Sube tus documentos de forma segura</p>
+            
+            <div class="upload-area-compact" id="uploadArea">
+                <label for="fileInput" class="upload-full-area">
+                    <div class="upload-icon-small">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                    </div>
+                    <div class="upload-content">
+                        <div id="uploadText" class="upload-text-compact">Arrastra archivos o haz clic para seleccionar</div>
+                        <div id="fileNamesDisplay" class="file-names-display"></div>
+                    </div>
+                    <span class="upload-button-compact">Examinar</span>
+                    <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.txt" style="display: none;">
+                </label>
+            </div>
+            <p class="upload-info-bottom">
+                <strong>Recomendado:</strong> Archivos de texto (.txt) • 
+                <span style="color: #808080;">También acepta: PDF, Word (.doc, .docx)</span> • 
+                Máx. 10MB
+            </p>
+            
+            <div class="analysis-section" id="analysisSection" style="display: none;">
+                <button id="analyzeBtn" class="analyze-button">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path>
+                    </svg>
+                    Analizar Documento
+                </button>
+                
+                <div class="results-area" id="resultsArea" style="display: none;">
+                    <div class="loading-spinner" id="loadingSpinner">
+                        <div class="spinner"></div>
+                        <p>Analizando documento...</p>
+                    </div>
+                    
+                    <div class="summary-container" id="summaryContainer" style="display: none;">
+                        <div class="summary-header">
+                            <div class="header-left">
+                                <h3>📄 Resumen del Documento</h3>
+                                <span class="file-analyzed" id="fileAnalyzedName"></span>
+                            </div>
+                            <div class="header-actions">
+                                <button class="action-btn" id="previewBtn" title="Vista previa del documento">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                                        <circle cx="12" cy="12" r="3"></circle>
+                                    </svg>
+                                    Vista Previa
+                                </button>
+                                <button class="action-btn" id="exportPdfBtn" title="Exportar como PDF">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                                        <polyline points="10 9 9 9 8 9"></polyline>
+                                    </svg>
+                                    PDF
+                                </button>
+                                <button class="action-btn" id="exportWordBtn" title="Exportar como Word">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                                        <polyline points="14 2 14 8 20 8"></polyline>
+                                        <line x1="12" y1="18" x2="12" y2="12"></line>
+                                        <line x1="9" y1="15" x2="15" y2="15"></line>
+                                    </svg>
+                                    Word
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div id="summaryContent" class="summary-content">
+                            <!-- El resumen se mostrará aquí -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Vista Previa -->
+    <div class="modal" id="previewModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📖 Vista Previa del Documento</h3>
+                <button class="close-modal" id="closeModal">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="modal-body" id="previewContent">
+                <!-- El contenido del documento se mostrará aquí -->
+            </div>
+            <div class="modal-footer">
+                <div class="legend">
+                    <span class="legend-item"><span class="highlight-filler"></span> Muletillas detectadas</span>
+                    <span class="legend-item"><span class="highlight-keyword"></span> Palabras clave</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadText = document.getElementById('uploadText');
+        const fileNamesDisplay = document.getElementById('fileNamesDisplay');
+        const analysisSection = document.getElementById('analysisSection');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resultsArea = document.getElementById('resultsArea');
+        const loadingSpinner = document.getElementById('loadingSpinner');
+        const summaryContainer = document.getElementById('summaryContainer');
+        const summaryContent = document.getElementById('summaryContent');
+        const fileAnalyzedName = document.getElementById('fileAnalyzedName');
+        const previewModal = document.getElementById('previewModal');
+        const closeModal = document.getElementById('closeModal');
+        const previewContent = document.getElementById('previewContent');
+        let uploadedFiles = [];
+        let currentAnalysisData = null;
+        let currentDocumentText = '';
+
+        // Prevenir comportamiento por defecto
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+            document.body.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        // Efectos visuales al arrastrar
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, highlight, false);
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, unhighlight, false);
+        });
+
+        function highlight() {
+            uploadArea.classList.add('highlight');
+        }
+
+        function unhighlight() {
+            uploadArea.classList.remove('highlight');
+        }
+
+        // Manejar archivos soltados
+        uploadArea.addEventListener('drop', handleDrop, false);
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        // Manejar archivos seleccionados
+        fileInput.addEventListener('change', function(e) {
+            handleFiles(this.files);
+        });
+
+        function handleFiles(files) {
+            uploadedFiles = [];
+            const validFiles = [];
+            
+            [...files].forEach(file => {
+                if (validateFile(file)) {
+                    uploadedFiles.push(file);
+                    validFiles.push(file);
+                }
+            });
+
+            if (validFiles.length > 0) {
+                displayFileNames(validFiles);
+                analysisSection.style.display = 'block';
+            }
+        }
+
+        function validateFile(file) {
+            const validTypes = ['application/pdf', 'application/msword', 
+                              'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 
+                              'text/plain'];
+            const maxSize = 10 * 1024 * 1024; // 10MB
+
+            if (!validTypes.includes(file.type)) {
+                alert(`El archivo ${file.name} no es un formato válido.\n\nFormatos aceptados: PDF, Word (.doc, .docx), Texto (.txt)`);
+                return false;
+            }
+
+            if (file.size > maxSize) {
+                alert(`El archivo ${file.name} excede el tamaño máximo de 10MB.`);
+                return false;
+            }
+            
+            // Advertencia para archivos PDF/Word
+            if (file.type !== 'text/plain') {
+                console.warn('Nota: Los archivos PDF y Word pueden no procesarse correctamente. Se recomienda usar archivos .txt');
+            }
+
+            return true;
+        }
+
+        function displayFileNames(files) {
+            uploadText.style.display = 'none';
+            fileNamesDisplay.innerHTML = '';
+            
+            files.forEach((file, index) => {
+                const fileTag = document.createElement('div');
+                fileTag.className = 'file-tag';
+                
+                const fileIcon = getFileIconSmall(file.type);
+                
+                fileTag.innerHTML = `
+                    ${fileIcon}
+                    <span class="file-tag-name">${file.name}</span>
+                    <span class="file-tag-size">(${formatFileSize(file.size)})</span>
+                    <button class="file-tag-remove" onclick="removeFileTag(${index})">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                `;
+                
+                fileNamesDisplay.appendChild(fileTag);
+            });
+        }
+
+        function getFileIconSmall(fileType) {
+            if (fileType === 'application/pdf') {
+                return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>`;
+            } else if (fileType.includes('word') || fileType.includes('document')) {
+                return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                    <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>`;
+            } else {
+                return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"></path>
+                    <polyline points="13 2 13 9 20 9"></polyline>
+                </svg>`;
+            }
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        function removeFileTag(index) {
+            uploadedFiles.splice(index, 1);
+            if (uploadedFiles.length === 0) {
+                uploadText.style.display = 'block';
+                fileNamesDisplay.innerHTML = '';
+                fileInput.value = '';
+                analysisSection.style.display = 'none';
+                resultsArea.style.display = 'none';
+            } else {
+                displayFileNames(uploadedFiles);
+            }
+        }
+
+        // Funcionalidad de análisis
+        analyzeBtn.addEventListener('click', async function() {
+            if (uploadedFiles.length === 0) return;
+            
+            const file = uploadedFiles[0];
+            resultsArea.style.display = 'block';
+            loadingSpinner.style.display = 'flex';
+            summaryContainer.style.display = 'none';
+            fileAnalyzedName.textContent = file.name;
+            
+            try {
+                const text = await readFileContent(file);
+                currentDocumentText = text; // Guardar el texto para vista previa
+                
+                // Simular análisis (2 segundos)
+                setTimeout(() => {
+                    const summary = generateSummary(text, file.name, file.type);
+                    loadingSpinner.style.display = 'none';
+                    summaryContainer.style.display = 'block';
+                    summaryContent.innerHTML = summary;
+                    
+                    // Inicializar event listeners de los botones después de crear el contenido
+                    initializeActionButtons();
+                }, 2000);
+            } catch (error) {
+                loadingSpinner.style.display = 'none';
+                summaryContainer.style.display = 'block';
+                
+                let errorMessage = 'Error al analizar el archivo. Por favor, intenta con otro documento.';
+                
+                if (error.message === 'PDF_WORD_NOT_SUPPORTED') {
+                    errorMessage = `
+                        <p style="margin-bottom: 15px; color: #e5e5e5; font-weight: 500;">
+                            Los archivos PDF y Word requieren procesamiento especial
+                        </p>
+                        <p style="margin-bottom: 15px;">
+                            Por favor, utiliza archivos de texto (.txt) para obtener análisis más precisos.
+                        </p>
+                        <p style="color: #808080; font-size: 0.9rem;">
+                            Sugerencia: Puedes copiar el contenido del PDF/Word y pegarlo en un archivo .txt
+                        </p>
+                    `;
+                }
+                
+                summaryContent.innerHTML = `
+                    <div class="error-message">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="12" y1="8" x2="12" y2="12"></line>
+                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                        </svg>
+                        ${errorMessage}
+                    </div>
+                `;
+            }
+        });
+
+        async function readFileContent(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    let content = e.target.result;
+                    
+                    // Limpiar contenido de PDF/Word que no sea texto legible
+                    if (file.type === 'application/pdf' || file.type.includes('word') || file.type.includes('document')) {
+                        // Intentar extraer solo texto legible, eliminar caracteres de control y binarios
+                        content = content
+                            .replace(/[\x00-\x08\x0B-\x0C\x0E-\x1F\x7F-\x9F]/g, '') // Eliminar caracteres de control
+                            .replace(/[^\x20-\x7E\xA0-\xFF\u0100-\uFFFF]/g, '') // Mantener solo caracteres imprimibles
+                            .replace(/\s+/g, ' ') // Normalizar espacios
+                            .trim();
+                        
+                        // Si el contenido extraído es muy corto o contiene mucho código binario, generar mensaje
+                        if (content.length < 50 || /[^\w\s.,;:¿?¡!áéíóúñüÁÉÍÓÚÑÜ()-]/g.test(content.substring(0, 100))) {
+                            reject(new Error('PDF_WORD_NOT_SUPPORTED'));
+                            return;
+                        }
+                    }
+                    
+                    resolve(content);
+                };
+                
+                reader.onerror = function() {
+                    reject(new Error('Error al leer el archivo'));
+                };
+                
+                // Leer como texto
+                reader.readAsText(file, 'UTF-8');
+            });
+        }
+
+        function generateSummary(content, fileName, fileType) {
+            const text = content.toString();
+            const wordCount = text.split(/\s+/).filter(word => word.length > 0).length;
+            const charCount = text.length;
+            const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+            const sentenceCount = sentences.length;
+            const estimatedReadingTime = Math.ceil(wordCount / 200);
+            
+            // Generar resumen inteligente
+            const summaryText = generateIntelligentSummary(sentences, wordCount);
+            
+            // Encontrar palabras clave más relevantes (excluyendo palabras comunes)
+            const stopWords = ['para', 'este', 'esta', 'estos', 'estas', 'sobre', 'donde', 
+                             'cuando', 'como', 'cual', 'cuales', 'mediante', 'durante',
+                             'desde', 'hasta', 'entre', 'hacia', 'contra', 'según',
+                             'también', 'además', 'pero', 'porque', 'aunque', 'sino',
+                             'cada', 'todo', 'toda', 'todos', 'todas', 'otro', 'otra',
+                             'otros', 'otras', 'mismo', 'misma', 'algunos', 'algunas',
+                             'varios', 'varias', 'mucho', 'mucha', 'muchos', 'muchas',
+                             'poco', 'poca', 'pocos', 'pocas', 'muy', 'más', 'menos',
+                             'tanto', 'tanta', 'tantos', 'tantas', 'algún', 'ningún',
+                             'primer', 'primera', 'segundo', 'segunda', 'último', 'última',
+                             'sido', 'estar', 'tener', 'hacer', 'poder', 'decir', 'deber'];
+            
+            const words = text.toLowerCase().match(/\b[a-záéíóúñü]{4,}\b/g) || [];
+            const wordFreq = {};
+            words.forEach(word => {
+                if (!stopWords.includes(word)) {
+                    wordFreq[word] = (wordFreq[word] || 0) + 1;
+                }
+            });
+            
+            const topWords = Object.entries(wordFreq)
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 8)
+                .map(([word, freq]) => ({ word, freq }));
+            
+            // Detectar temas principales
+            const topics = detectTopics(text);
+            
+            // Detectar muletillas
+            const fillersData = detectFillerWords(text);
+            
+            // Analizar calidad de escritura
+            const writingQuality = analyzeWritingQuality(text);
+            
+            // Guardar datos del análisis para exportación
+            currentAnalysisData = {
+                fileName: fileName,
+                fileType: fileType,
+                stats: {
+                    wordCount: wordCount,
+                    charCount: charCount,
+                    sentenceCount: sentenceCount,
+                    readingTime: estimatedReadingTime
+                },
+                summary: summaryText,
+                topics: topics,
+                keywords: topWords,
+                fillers: fillersData,
+                writingQuality: writingQuality,
+                fullText: text
+            };
+            
+            return `
+                <div class="summary-section">
+                    <h4>📊 Información General</h4>
+                    <div class="summary-stats">
+                        <div class="stat-item">
+                            <span class="stat-label">Archivo:</span>
+                            <span class="stat-value">${fileName}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Palabras:</span>
+                            <span class="stat-value">${wordCount.toLocaleString()}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Caracteres:</span>
+                            <span class="stat-value">${charCount.toLocaleString()}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Oraciones:</span>
+                            <span class="stat-value">${sentenceCount}</span>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-label">Tiempo de lectura:</span>
+                            <span class="stat-value">${estimatedReadingTime} min</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="summary-section">
+                    <h4>📝 Resumen Automático</h4>
+                    <div class="summary-text markdown-content">${renderMarkdown(summaryText)}</div>
+                    ${topics.length > 0 ? `
+                        <div class="topics-detected">
+                            <span class="topics-label">Temas detectados:</span>
+                            ${topics.map(topic => `<span class="topic-badge">${topic}</span>`).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+                
+                ${fillersData.fillers.length > 0 ? `
+                <div class="summary-section">
+                    <h4>⚠️ Muletillas Detectadas</h4>
+                    <p class="section-description">Se encontraron <strong>${fillersData.total}</strong> muletillas en el texto:</p>
+                    <div class="fillers-list">
+                        ${fillersData.fillers.map(({word, count, suggestion}) => `
+                            <div class="filler-item">
+                                <div class="filler-header">
+                                    <span class="filler-word">"${word}"</span>
+                                    <span class="filler-count">${count} ${count === 1 ? 'vez' : 'veces'}</span>
+                                </div>
+                                <div class="filler-suggestion">💡 ${suggestion}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+                
+                ${writingQuality.length > 0 ? `
+                <div class="summary-section">
+                    <h4>✍️ Sugerencias de Mejora</h4>
+                    <p class="section-description">Recomendaciones para mejorar la calidad del texto:</p>
+                    <div class="quality-suggestions">
+                        ${writingQuality.map(({type, issue, detail, recommendation}) => `
+                            <div class="quality-item">
+                                <div class="quality-type">${type}</div>
+                                <div class="quality-issue"><strong>${issue}</strong></div>
+                                <div class="quality-detail">${detail}</div>
+                                <div class="quality-recommendation">→ ${recommendation}</div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : ''}
+                
+                <div class="summary-section">
+                    <h4>🔑 Palabras Clave</h4>
+                    <p class="section-description">Términos más frecuentes en el documento:</p>
+                    <div class="keywords-list">
+                        ${topWords.map(({word, freq}, index) => `
+                            <div class="keyword-item">
+                                <div class="keyword-rank">#${index + 1}</div>
+                                <span class="keyword-tag">${word}</span>
+                                <span class="keyword-freq">${freq} ${freq === 1 ? 'vez' : 'veces'}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                
+                <div class="summary-section">
+                    <h4>📈 Análisis de Contenido</h4>
+                    <div class="analysis-metrics">
+                        <div class="metric-item">
+                            <span class="metric-label">Densidad de texto:</span>
+                            <div class="metric-bar">
+                                <div class="metric-fill" style="width: ${Math.min((wordCount / 1000) * 100, 100)}%"></div>
+                            </div>
+                            <span class="metric-value">${wordCount > 500 ? 'Alto' : wordCount > 200 ? 'Medio' : 'Bajo'}</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">Complejidad:</span>
+                            <div class="metric-bar">
+                                <div class="metric-fill" style="width: ${Math.min((charCount / wordCount / 10) * 100, 100)}%"></div>
+                            </div>
+                            <span class="metric-value">${(charCount / wordCount) > 6 ? 'Alta' : 'Media'}</span>
+                        </div>
+                        <div class="metric-item">
+                            <span class="metric-label">Longitud promedio de oraciones:</span>
+                            <div class="metric-bar">
+                                <div class="metric-fill" style="width: ${Math.min((wordCount / sentenceCount / 30) * 100, 100)}%"></div>
+                            </div>
+                            <span class="metric-value">${Math.round(wordCount / sentenceCount)} palabras</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function generateIntelligentSummary(sentences, wordCount) {
+            if (sentences.length === 0) return 'No se pudo generar un resumen del documento.';
+            
+            // Calcular cuántas oraciones incluir basado en el tamaño del documento
+            let numSentences = 3;
+            if (wordCount > 500) numSentences = 4;
+            if (wordCount > 1000) numSentences = 5;
+            if (wordCount > 2000) numSentences = 6;
+            
+            // Filtrar oraciones muy cortas (menos de 8 palabras) o muy largas (más de 80 palabras)
+            const filteredSentences = sentences.filter(s => {
+                const words = s.trim().split(/\s+/).length;
+                return words >= 8 && words <= 80;
+            });
+            
+            // Si no hay oraciones después del filtro, usar las originales
+            const sourceSentences = filteredSentences.length > 0 ? filteredSentences : sentences;
+            
+            // Seleccionar oraciones clave del documento
+            const selectedSentences = [];
+            
+            // Siempre incluir la primera oración (introducción)
+            if (sourceSentences.length > 0) {
+                selectedSentences.push(sourceSentences[0].trim());
+            }
+            
+            // Seleccionar oraciones del medio del documento
+            if (sourceSentences.length > 2) {
+                const step = Math.floor(sourceSentences.length / (numSentences - 1));
+                for (let i = 1; i < numSentences - 1 && i * step < sourceSentences.length; i++) {
+                    selectedSentences.push(sourceSentences[i * step].trim());
+                }
+            }
+            
+            // Incluir la última oración si hay suficientes oraciones
+            if (sourceSentences.length > 1 && selectedSentences.length < numSentences) {
+                selectedSentences.push(sourceSentences[sourceSentences.length - 1].trim());
+            }
+            
+            // Crear el resumen en formato de párrafo
+            const summary = selectedSentences
+                .filter(s => s.length > 0)
+                .map(s => s.endsWith('.') || s.endsWith('!') || s.endsWith('?') ? s : s + '.')
+                .join(' ');
+            
+            return summary;
+        }
+
+        function renderMarkdown(text) {
+            // Convertir Markdown a HTML
+            let html = text;
+            
+            // Limpiar el texto
+            html = html.replace(/\n\n+/g, '</p><p>');
+            html = '<p>' + html + '</p>';
+            
+            // Negrita
+            html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            
+            // Cursiva
+            html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
+            
+            // Código inline
+            html = html.replace(/`(.*?)`/g, '<code>$1</code>');
+            
+            return html;
+        }
+
+        function detectFillerWords(text) {
+            const fillerPatterns = [
+                { pattern: /\b(muy|mucho|mucha|muchos|muchas)\s+/gi, word: 'muy/mucho', suggestion: 'Evita intensificadores excesivos' },
+                { pattern: /\b(realmente|verdaderamente)\s+/gi, word: 'realmente', suggestion: 'Elimina adverbios innecesarios' },
+                { pattern: /\b(básicamente|literalmente)\s+/gi, word: 'básicamente/literalmente', suggestion: 'Elimina estos modificadores' },
+                { pattern: /\b(en realidad|de hecho|de verdad)\b/gi, word: 'en realidad/de hecho', suggestion: 'Frases redundantes' },
+                { pattern: /\b(o sea|es decir|mejor dicho)\b/gi, word: 'o sea/es decir', suggestion: 'Reformula para mayor claridad' },
+                { pattern: /\b(como que|tipo|algo así)\b/gi, word: 'como que/tipo', suggestion: 'Lenguaje coloquial' },
+                { pattern: /\b(pues|bueno|entonces)\b/gi, word: 'pues/bueno/entonces', suggestion: 'Conectores débiles' },
+                { pattern: /\b(de alguna manera|de cierta forma)\b/gi, word: 'de alguna manera', suggestion: 'Expresiones vagas' },
+                { pattern: /\b(un poco|un tanto|bastante)\s+/gi, word: 'un poco/bastante', suggestion: 'Cuantificadores imprecisos' },
+                { pattern: /\b(etcétera|etc\.)\b/gi, word: 'etcétera', suggestion: 'Sé específico en lugar de usar etc.' }
+            ];
+
+            const detected = [];
+            let totalMatches = 0;
+
+            fillerPatterns.forEach(({ pattern, word, suggestion }) => {
+                const matches = text.match(pattern);
+                if (matches && matches.length > 0) {
+                    detected.push({
+                        word: word,
+                        count: matches.length,
+                        suggestion: suggestion
+                    });
+                    totalMatches += matches.length;
+                }
+            });
+
+            return { fillers: detected.sort((a, b) => b.count - a.count), total: totalMatches };
+        }
+
+        function analyzeWritingQuality(text) {
+            const suggestions = [];
+            const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+            const words = text.split(/\s+/).filter(w => w.length > 0);
+            const avgWordLength = words.reduce((sum, w) => sum + w.length, 0) / words.length;
+            const avgSentenceLength = words.length / sentences.length;
+
+            // Análisis de estructura
+            if (avgSentenceLength > 25) {
+                suggestions.push({
+                    type: 'Estructura',
+                    issue: 'Oraciones muy largas',
+                    detail: `Promedio: ${Math.round(avgSentenceLength)} palabras por oración`,
+                    recommendation: 'Divide oraciones complejas para mejorar la lectura'
+                });
+            }
+
+            if (avgWordLength > 6.5) {
+                suggestions.push({
+                    type: 'Vocabulario',
+                    issue: 'Palabras muy largas',
+                    detail: `Promedio: ${avgWordLength.toFixed(1)} caracteres por palabra`,
+                    recommendation: 'Usa palabras más simples cuando sea posible'
+                });
+            }
+
+            // Detectar repeticiones
+            const wordFreq = {};
+            words.forEach(word => {
+                const w = word.toLowerCase().replace(/[^a-záéíóúñü]/g, '');
+                if (w.length > 4) {
+                    wordFreq[w] = (wordFreq[w] || 0) + 1;
+                }
+            });
+
+            const repeated = Object.entries(wordFreq)
+                .filter(([word, count]) => count > Math.max(5, sentences.length / 3))
+                .sort((a, b) => b[1] - a[1])
+                .slice(0, 3);
+
+            if (repeated.length > 0) {
+                suggestions.push({
+                    type: 'Repetición',
+                    issue: 'Palabras repetidas frecuentemente',
+                    detail: repeated.map(([w, c]) => `"${w}" (${c} veces)`).join(', '),
+                    recommendation: 'Usa sinónimos para mayor variedad'
+                });
+            }
+
+            // Detectar voz pasiva
+            const passiveMatches = text.match(/\b(fue|fueron|ha sido|han sido|será|serán)\s+\w+ado|\b(fue|fueron|ha sido|han sido|será|serán)\s+\w+ido/gi);
+            if (passiveMatches && passiveMatches.length > sentences.length * 0.3) {
+                suggestions.push({
+                    type: 'Voz',
+                    issue: 'Uso excesivo de voz pasiva',
+                    detail: `Detectado en ${passiveMatches.length} casos`,
+                    recommendation: 'Prefiere la voz activa para mayor claridad'
+                });
+            }
+
+            return suggestions;
+        }
+
+        function detectTopics(text) {
+            const topics = [];
+            const lowerText = text.toLowerCase();
+            
+            // Definir patrones de temas
+            const topicPatterns = {
+                'Tecnología': ['software', 'hardware', 'computadora', 'sistema', 'aplicación', 'programa', 'digital', 'internet', 'tecnología'],
+                'Negocios': ['empresa', 'negocio', 'comercio', 'venta', 'cliente', 'mercado', 'producto', 'servicio', 'gestión'],
+                'Educación': ['educación', 'escuela', 'estudiante', 'aprendizaje', 'enseñanza', 'curso', 'maestro', 'profesor', 'clase'],
+                'Salud': ['salud', 'médico', 'hospital', 'tratamiento', 'enfermedad', 'paciente', 'medicina', 'clínica', 'síntoma'],
+                'Ciencia': ['investigación', 'estudio', 'científico', 'experimento', 'teoría', 'análisis', 'datos', 'resultado', 'método'],
+                'Legal': ['ley', 'legal', 'derecho', 'contrato', 'tribunal', 'juicio', 'abogado', 'norma', 'reglamento'],
+                'Finanzas': ['dinero', 'financiero', 'inversión', 'banco', 'crédito', 'préstamo', 'economía', 'capital', 'renta']
+            };
+            
+            for (const [topic, keywords] of Object.entries(topicPatterns)) {
+                const matches = keywords.filter(keyword => lowerText.includes(keyword));
+                if (matches.length >= 2) {
+                    topics.push(topic);
+                }
+            }
+            
+            return topics.slice(0, 3);
+        }
+
+        // Función para inicializar los botones de acción (se llama después de generar el análisis)
+        function initializeActionButtons() {
+            const previewBtn = document.getElementById('previewBtn');
+            const exportPdfBtn = document.getElementById('exportPdfBtn');
+            const exportWordBtn = document.getElementById('exportWordBtn');
+            
+            if (!previewBtn || !exportPdfBtn || !exportWordBtn) return;
+            
+            // Vista Previa
+            previewBtn.addEventListener('click', function() {
+                if (!currentDocumentText) return;
+                
+                // Resaltar muletillas y palabras clave en el texto
+                let highlightedText = currentDocumentText;
+                
+                // Obtener muletillas y keywords del análisis actual
+                if (currentAnalysisData) {
+                    // Resaltar palabras clave
+                    const keywords = currentAnalysisData.keywords.map(k => k.word);
+                    keywords.forEach(keyword => {
+                        const regex = new RegExp(`\\b(${keyword})\\b`, 'gi');
+                        highlightedText = highlightedText.replace(regex, '<mark class="highlight-keyword">$1</mark>');
+                    });
+                    
+                    // Resaltar muletillas
+                    const fillerPatterns = [
+                        /\b(muy|mucho|mucha|muchos|muchas)\s+/gi,
+                        /\b(realmente|verdaderamente)\s+/gi,
+                        /\b(básicamente|literalmente)\s+/gi,
+                        /\b(en realidad|de hecho|de verdad)\b/gi,
+                        /\b(o sea|es decir|mejor dicho)\b/gi,
+                        /\b(como que|tipo|algo así)\b/gi,
+                        /\b(pues|bueno|entonces)\b/gi,
+                        /\b(de alguna manera|de cierta forma)\b/gi,
+                        /\b(un poco|un tanto|bastante)\s+/gi,
+                        /\b(etcétera|etc\.)\b/gi
+                    ];
+                    
+                    fillerPatterns.forEach(pattern => {
+                        highlightedText = highlightedText.replace(pattern, '<mark class="highlight-filler">$1</mark>');
+                    });
+                }
+                
+                // Convertir saltos de línea a párrafos ANTES de aplicar resaltado
+                highlightedText = highlightedText
+                    .split('\n\n')
+                    .map(p => p.trim())
+                    .filter(p => p.length > 0)
+                    .map(p => `<p>${p.replace(/\n/g, ' ')}</p>`)
+                    .join('');
+                
+                previewContent.innerHTML = highlightedText;
+                previewModal.style.display = 'flex';
+            });
+            
+            // Exportación a PDF
+            exportPdfBtn.addEventListener('click', function() {
+                if (!currentAnalysisData) return;
+                
+                const { fileName, stats, summary, topics, keywords, fillers, writingQuality } = currentAnalysisData;
+                
+                // Verificar que jsPDF esté disponible
+                if (typeof window.jspdf === 'undefined') {
+                    alert('Error: La biblioteca jsPDF no se ha cargado correctamente. Por favor, recarga la página.');
+                    return;
+                }
+                
+                // Crear PDF con jsPDF
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                let yPosition = 20;
+                const lineHeight = 7;
+                const pageWidth = doc.internal.pageSize.getWidth();
+                const margin = 20;
+                const maxWidth = pageWidth - (margin * 2);
+                
+                // Título
+                doc.setFontSize(18);
+                doc.setFont(undefined, 'bold');
+                doc.text('Análisis del Documento', margin, yPosition);
+                yPosition += 10;
+                
+                // Línea separadora
+                doc.setDrawColor(76, 175, 80);
+                doc.setLineWidth(0.5);
+                doc.line(margin, yPosition, pageWidth - margin, yPosition);
+                yPosition += 10;
+                
+                // Información del archivo
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                doc.text(`Archivo: ${fileName}`, margin, yPosition);
+                yPosition += lineHeight;
+                doc.text(`Fecha: ${new Date().toLocaleDateString('es-ES')}`, margin, yPosition);
+                yPosition += 12;
+                
+                // Estadísticas
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('Estadísticas', margin, yPosition);
+                yPosition += 8;
+                
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                doc.text(`Palabras: ${stats.wordCount}`, margin, yPosition);
+                doc.text(`Caracteres: ${stats.charCount}`, margin + 60, yPosition);
+                yPosition += lineHeight;
+                doc.text(`Oraciones: ${stats.sentenceCount}`, margin, yPosition);
+                doc.text(`Tiempo de lectura: ${stats.readingTime} min`, margin + 60, yPosition);
+                yPosition += 12;
+                
+                // Resumen
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('Resumen', margin, yPosition);
+                yPosition += 8;
+                
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                const summaryLines = doc.splitTextToSize(summary, maxWidth);
+                doc.text(summaryLines, margin, yPosition);
+                yPosition += (summaryLines.length * lineHeight) + 10;
+                
+                // Verificar si necesitamos nueva página
+                if (yPosition > 250) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+                
+                // Temas
+                if (topics.length > 0) {
+                    doc.setFontSize(14);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('Temas Detectados', margin, yPosition);
+                    yPosition += 8;
+                    
+                    doc.setFontSize(10);
+                    doc.setFont(undefined, 'normal');
+                    doc.text(topics.join(', '), margin, yPosition);
+                    yPosition += 12;
+                }
+                
+                // Palabras clave
+                if (yPosition > 250) {
+                    doc.addPage();
+                    yPosition = 20;
+                }
+                
+                doc.setFontSize(14);
+                doc.setFont(undefined, 'bold');
+                doc.text('Palabras Clave', margin, yPosition);
+                yPosition += 8;
+                
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                keywords.forEach((k, index) => {
+                    if (yPosition > 270) {
+                        doc.addPage();
+                        yPosition = 20;
+                    }
+                    doc.text(`${index + 1}. ${k.word} (${k.freq} veces)`, margin, yPosition);
+                    yPosition += lineHeight;
+                });
+                yPosition += 8;
+                
+                // Muletillas
+                if (fillers.fillers.length > 0) {
+                    if (yPosition > 250) {
+                        doc.addPage();
+                        yPosition = 20;
+                    }
+                    
+                    doc.setFontSize(14);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('Muletillas Detectadas', margin, yPosition);
+                    yPosition += 8;
+                    
+                    doc.setFontSize(10);
+                    doc.setFont(undefined, 'normal');
+                    fillers.fillers.forEach(f => {
+                        if (yPosition > 260) {
+                            doc.addPage();
+                            yPosition = 20;
+                        }
+                        doc.setFont(undefined, 'bold');
+                        doc.text(`"${f.word}" - ${f.count} veces`, margin, yPosition);
+                        yPosition += lineHeight;
+                        doc.setFont(undefined, 'normal');
+                        const suggestionLines = doc.splitTextToSize(f.suggestion, maxWidth);
+                        doc.text(suggestionLines, margin + 5, yPosition);
+                        yPosition += (suggestionLines.length * lineHeight) + 3;
+                    });
+                    yPosition += 8;
+                }
+                
+                // Sugerencias de calidad
+                if (writingQuality.length > 0) {
+                    if (yPosition > 250) {
+                        doc.addPage();
+                        yPosition = 20;
+                    }
+                    
+                    doc.setFontSize(14);
+                    doc.setFont(undefined, 'bold');
+                    doc.text('Sugerencias de Mejora', margin, yPosition);
+                    yPosition += 8;
+                    
+                    doc.setFontSize(10);
+                    writingQuality.forEach(q => {
+                        if (yPosition > 250) {
+                            doc.addPage();
+                            yPosition = 20;
+                        }
+                        doc.setFont(undefined, 'bold');
+                        doc.text(`${q.type}: ${q.issue}`, margin, yPosition);
+                        yPosition += lineHeight;
+                        doc.setFont(undefined, 'normal');
+                        const detailLines = doc.splitTextToSize(q.detail, maxWidth);
+                        doc.text(detailLines, margin + 5, yPosition);
+                        yPosition += (detailLines.length * lineHeight);
+                        const recLines = doc.splitTextToSize(`→ ${q.recommendation}`, maxWidth);
+                        doc.text(recLines, margin + 5, yPosition);
+                        yPosition += (recLines.length * lineHeight) + 5;
+                    });
+                }
+                
+                // Descargar el PDF
+                doc.save(`analisis-${fileName.replace(/\.[^/.]+$/, '')}.pdf`);
+            });            // Exportación a Word
+            exportWordBtn.addEventListener('click', function() {
+                if (!currentAnalysisData) return;
+                
+                const { fileName, stats, summary, topics, keywords, fillers, writingQuality } = currentAnalysisData;
+                
+                let wordContent = `
+<!DOCTYPE html>
+<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word'>
+<head><meta charset='utf-8'><title>Análisis - ${fileName}</title></head>
+<body>
+    <h1>📄 Análisis del Documento</h1>
+    <p><b>Archivo:</b> ${fileName}</p>
+    <p><b>Fecha:</b> ${new Date().toLocaleDateString('es-ES')}</p>
+    
+    <h2>📊 Estadísticas</h2>
+    <p>Palabras: ${stats.wordCount} | Caracteres: ${stats.charCount} | Oraciones: ${stats.sentenceCount} | Tiempo de lectura: ${stats.readingTime} min</p>
+    
+    <h2>📝 Resumen</h2>
+    <p>${summary}</p>
+    
+    ${topics.length > 0 ? `<h2>🏷️ Temas</h2><p>${topics.join(', ')}</p>` : ''}
+    
+    <h2>🔑 Palabras Clave</h2>
+    <p>${keywords.map(k => `${k.word} (${k.freq})`).join(', ')}</p>
+    
+    ${fillers.fillers.length > 0 ? `
+    <h2>⚠️ Muletillas</h2>
+    ${fillers.fillers.map(f => `<p><b>${f.word}:</b> ${f.count} veces - ${f.suggestion}</p>`).join('')}
+    ` : ''}
+    
+    ${writingQuality.length > 0 ? `
+    <h2>✍️ Sugerencias</h2>
+    ${writingQuality.map(q => `<p><b>${q.type}:</b> ${q.issue} - ${q.detail}<br>${q.recommendation}</p>`).join('')}
+    ` : ''}
+</body>
+</html>
+                `;
+                
+                const blob = new Blob(['\ufeff', wordContent], { type: 'application/msword' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `analisis-${fileName.replace(/\.[^/.]+$/, '')}.doc`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            });
+        }
+
+        // Event listeners del modal (estos sí existen desde el inicio)
+        closeModal.addEventListener('click', function() {
+            previewModal.style.display = 'none';
+        });
+        
+        previewModal.addEventListener('click', function(e) {
+            if (e.target === previewModal) {
+                previewModal.style.display = 'none';
+            }
+        });
+        
+        // Verificar que jsPDF se haya cargado
+        window.addEventListener('load', function() {
+            if (typeof window.jspdf === 'undefined') {
+                console.error('jsPDF no se cargó correctamente desde el CDN');
+            } else {
+                console.log('jsPDF cargado exitosamente');
+            }
+        });
+        
+    </script>
+</body>
+</html>
